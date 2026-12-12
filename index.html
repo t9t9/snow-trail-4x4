@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>설원 트레일 4×4</title>
+  <link rel="stylesheet" href="/src/style.css" />
+</head>
+<body>
+  <canvas id="game"></canvas>
+
+  <div id="hud" class="hidden">
+    <!-- 좌상단: 주행 정보 -->
+    <div class="panel tl">
+      <div class="stats">
+        <div class="stat"><span class="k">거리</span><span class="v"><b id="dist">0.00</b><i>km</i></span></div>
+        <div class="stat"><span class="k">고도</span><span class="v"><b id="alt">0</b><i>m</i></span></div>
+        <div class="stat"><span class="k">시간</span><span class="v"><b id="time">00:00.0</b></span></div>
+      </div>
+      <div class="cp">
+        <div class="cpbar"><i id="cpfill"></i></div>
+        <div class="cptext"><span id="cplabel">체크포인트 1</span><span id="cpdist">500 m</span></div>
+      </div>
+    </div>
+
+    <!-- 우상단: 노면 / 시간대 -->
+    <div class="panel tr">
+      <div class="row"><span class="k">노면</span><span id="surface" class="chip">다져진 눈</span></div>
+      <div class="row"><span class="k">시간대</span><span id="tod">흐린 낮</span></div>
+      <div class="row"><span class="k">최고 기록</span><span><span id="best">0.00</span> km</span></div>
+      <div class="row"><span class="k">그래픽 <kbd>G</kbd></span><span id="gfx">높음</span></div>
+    </div>
+
+    <div id="toast"></div>
+
+    <!-- 좌하단: 경사계 + 바퀴 접지 -->
+    <div class="panel bl">
+      <div class="incl">
+        <svg viewBox="-50 -50 100 100" aria-hidden="true">
+          <circle r="46" class="ring" />
+          <line x1="-46" y1="0" x2="-34" y2="0" class="tick" /><line x1="34" y1="0" x2="46" y2="0" class="tick" />
+          <g id="pitchG">
+            <rect x="-27" y="-7" width="54" height="13" rx="2" />
+            <rect x="-22" y="-21" width="27" height="15" rx="2" />
+            <circle cx="-16" cy="9" r="8.5" /><circle cx="17" cy="9" r="8.5" />
+          </g>
+        </svg>
+        <div class="lbl"><span>앞뒤</span><b id="pitchV">0°</b></div>
+      </div>
+      <div class="incl">
+        <svg viewBox="-50 -50 100 100" aria-hidden="true">
+          <circle r="46" class="ring" />
+          <line x1="-46" y1="0" x2="-34" y2="0" class="tick" /><line x1="34" y1="0" x2="46" y2="0" class="tick" />
+          <g id="rollG">
+            <rect x="-19" y="-8" width="38" height="16" rx="2" />
+            <rect x="-15" y="-23" width="30" height="16" rx="3" />
+            <rect x="-27" y="-2" width="9" height="19" rx="2" /><rect x="18" y="-2" width="9" height="19" rx="2" />
+          </g>
+        </svg>
+        <div class="lbl"><span>좌우</span><b id="rollV">0°</b></div>
+      </div>
+      <div class="wheels">
+        <div class="axle"><i id="w0"></i><i id="w1"></i></div>
+        <div class="spine"></div>
+        <div class="axle"><i id="w2"></i><i id="w3"></i></div>
+        <div class="lbl"><span>접지</span></div>
+      </div>
+    </div>
+
+    <!-- 우하단: 속도계 -->
+    <div class="panel br">
+      <div class="modes"><span id="m0">2H</span><span id="m1">4H</span><span id="m2">4L</span></div>
+      <div class="speedrow">
+        <div class="gear" id="gear">D1</div>
+        <div class="speed"><b id="speed">0</b><i>km/h</i></div>
+      </div>
+      <div class="rpm"><i id="rpmfill"></i><em></em></div>
+      <div class="rpmlbl"><span>0</span><span>2</span><span>4</span><span>6 ×1000rpm</span></div>
+    </div>
+
+    <div id="keys">
+      <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 주행</span>
+      <span><kbd>Space</kbd> 핸드브레이크</span>
+      <span><kbd>T</kbd> 구동 방식</span>
+      <span><kbd>C</kbd> 카메라</span>
+      <span><kbd>L</kbd> 라이트</span>
+      <span><kbd>N</kbd> 시간대</span>
+      <span><kbd>R</kbd> 복구</span>
+      <span><kbd>P</kbd> 일시정지</span>
+    </div>
+  </div>
+
+  <!-- 시작 / 일시정지 화면 -->
+  <div id="overlay">
+    <div class="card">
+      <div class="eyebrow">OFF-ROAD · SNOW · 4WD</div>
+      <h1>설원 트레일 <em>4×4</em></h1>
+      <p class="lead" id="lead">눈 덮인 비포장 산길을 사륜구동 짚차로 달립니다. 빙판과 급경사를 넘어 최대한 멀리 가 보세요.</p>
+      <div class="grid">
+        <div><kbd>W</kbd> / <kbd>↑</kbd><span>가속</span></div>
+        <div><kbd>S</kbd> / <kbd>↓</kbd><span>브레이크 · 후진</span></div>
+        <div><kbd>A</kbd><kbd>D</kbd> / <kbd>←</kbd><kbd>→</kbd><span>조향</span></div>
+        <div><kbd>Space</kbd><span>핸드브레이크</span></div>
+        <div><kbd>T</kbd><span>구동 2H → 4H → 4L</span></div>
+        <div><kbd>C</kbd><span>카메라 전환</span></div>
+        <div><kbd>L</kbd> · <kbd>N</kbd> · <kbd>G</kbd><span>라이트 · 시간대 · 그래픽</span></div>
+        <div><kbd>R</kbd> · <kbd>H</kbd> · <kbd>M</kbd><span>복구 · 경적 · 음소거</span></div>
+      </div>
+      <p class="tip">급경사와 깊은 눈에서는 <b>4L</b>, 빙판에서는 가속을 살살. 뒷바퀴만 굴리는 <b>2H</b>는 잘 미끄러집니다.</p>
+      <button id="startBtn" type="button">주행 시작</button>
+    </div>
+  </div>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
