@@ -92,12 +92,12 @@ const bloom = new UnrealBloomPass(new THREE.Vector2(bufSize.x, bufSize.y), 0.25,
 composer.addPass(bloom);
 composer.addPass(new OutputPass());
 const grade = new ShaderPass({
-  uniforms: { tDiffuse: { value: null }, uVignette: { value: 0.24 }, uTime: { value: 0 } },
+  uniforms: { tDiffuse: { value: null }, uVignette: { value: 0.24 }, uTime: { value: 0 }, uGrain: { value: 0.014 } },
   vertexShader: /* glsl */ `
     varying vec2 vUv;
     void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
   fragmentShader: /* glsl */ `
-    uniform sampler2D tDiffuse; uniform float uVignette; uniform float uTime;
+    uniform sampler2D tDiffuse; uniform float uVignette; uniform float uTime; uniform float uGrain;
     varying vec2 vUv;
     void main() {
       vec4 c = texture2D(tDiffuse, vUv);
@@ -108,7 +108,7 @@ const grade = new ShaderPass({
       c.rgb = mix(vec3(l), c.rgb, 1.1);          // 채도 살짝
       c.rgb = (c.rgb - 0.5) * 1.05 + 0.5;        // 대비 살짝
       float n = fract(sin(dot(gl_FragCoord.xy + uTime * 61.0, vec2(12.9898, 78.233))) * 43758.5453);
-      c.rgb += (n - 0.5) * 0.014;                // 필름 그레인 (밴딩 방지)
+      c.rgb += (n - 0.5) * uGrain;               // 필름 그레인 (밴딩 방지)
       gl_FragColor = vec4(c.rgb, 1.0);
     }`,
 });
@@ -507,8 +507,18 @@ function frame(now) {
   requestAnimationFrame(frame);
   const dt = Math.min(0.05, Math.max(0.001, (now - last) / 1000));
   last = now;
+  if (state.external) return; // 녹화처럼 바깥에서 tick() 을 직접 돌리는 중
+  tick(dt);
+}
+
+/**
+ * 한 프레임 진행. opts.input 을 주면 키보드 대신 그 입력을 쓰고,
+ * opts.camera(camera, dt) 를 주면 게임 카메라 계산 뒤에 카메라를 덮어쓴다.
+ */
+function tick(dt, opts = {}) {
   clock += dt;
-  readInput();
+  if (opts.input) Object.assign(input, opts.input);
+  else readInput();
 
   const sim = !state.paused;
   if (sim) {
@@ -530,6 +540,7 @@ function frame(now) {
   terrain.update(vehicle.t, state.dir, 1);
 
   updateCamera(dt);
+  if (opts.camera) opts.camera(camera, dt);
   sun.position.copy(vehicle.pos).addScaledVector(sunDir, 140);
   sun.target.position.copy(vehicle.pos);
   snowfall.update(clock, camera.position, renderer.domElement.height);
@@ -553,4 +564,7 @@ window.addEventListener('beforeunload', () => {
 });
 
 // 디버깅/자동 검증용 핸들
-window.__game = { vehicle, terrain, state, input, keys, camera, renderer, scene, composer, gtao, bloom, spray, tracks, snowfall };
+window.__game = {
+  vehicle, terrain, state, input, keys, camera, renderer, scene, composer, gtao, bloom, spray, tracks, snowfall, grade,
+  tick, snapCamera, applyTime, applyQuality, audio,
+};

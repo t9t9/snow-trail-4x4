@@ -7,6 +7,19 @@ Built with nothing but Three.js and Vite. Every model, texture and sound is gene
 
 ![A 4×4 jeep on a snowy forest trail](docs/screenshots/01-hero.jpg)
 
+## Gameplay clips
+
+| | |
+|---|---|
+| ![Daytime chase camera](docs/gifs/01-day-chase.gif) | ![Passing a checkpoint](docs/gifs/02-checkpoint.gif) |
+| **Daytime** — chase camera through the forest. | **Checkpoint** — an ice patch right after the gate. |
+| ![Hood camera](docs/gifs/03-hood-cam.gif) | ![Dusk drive](docs/gifs/04-dusk.gif) |
+| **Hood camera** — across a long stretch of ice. | **Dusk** — headlights on, taking a bend. |
+| ![Night drive](docs/gifs/05-night.gif) | ![Far chase camera](docs/gifs/06-far-chase.gif) |
+| **Night** — driving by headlight. | **Far chase camera** — past the second checkpoint. |
+
+Each clip is 10 seconds of play shown at 2× speed as a 5-second GIF (640×480, "High" graphics, HUD not included).
+
 ## Screenshots
 
 | | |
